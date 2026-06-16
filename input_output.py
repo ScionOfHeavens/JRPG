@@ -51,8 +51,6 @@ def choose_action(player_ap):
     print("5 - Пропустить ход")
     return input("Ваш выбор: ")
     
-
-
 def choose_target(active_enemies):
     if len(active_enemies) == 1:
         return 0
