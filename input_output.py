@@ -76,6 +76,9 @@ def enemy_defeated(name):
 def fight_victory_call(reward):
     print(f"\n  Победа! +{reward} очков!")
 
+def burned_enemy(name, damage, turns):
+    print(f"  {name} горит! -{damage} HP. Осталось ходов: {turns}")
+
 def choose_action():
     print("1 - Атаковать        (1 ОД)")
     print("2 - Сильный удар     (2 ОД)")

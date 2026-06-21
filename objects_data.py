@@ -76,4 +76,5 @@ def get_enemies():
 def get_player_character_data(name, index):
     char = deepcopy(characters[index])
     char["name"] = name
+    char["is_player"] = True
     return char

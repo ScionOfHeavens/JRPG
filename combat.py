@@ -1,15 +1,16 @@
 import random
 import input_output
+import game_data
 
 def show_stats(player, active_enemies):
-    print(f"\n{player['name']} [{player['class']}] | HP: {player['hp']}/{player['maxhp']} | Мана: {player['mana']}/{player['maxmana']} | Зелья: {len(player['potions'])} | ОД: {player['ap']}/{player['max_ap']}")
+    print(f"\n{player['name']} [{player['class']}] | HP: {player['hp']['current']}/{player['hp']['max']} | Мана: {player['mana']}/{player['maxmana']} | Зелья: {len(player['potions'])} | ОД: {player['ap']}/{player['max_ap']}")
     for i, e in enumerate(active_enemies):
         status = ""
         if e["stunned"]:
             status += " [СТАНОК]"
         if e["burn_turns"] > 0:
             status += f" [ГОРИТ {e['burn_turns']} ход.]"
-        print(f"  {i+1}. {e['name']} | HP: {e['hp']}/{e['maxhp']}{status}")
+        print(f"  {i+1}. {e['name']} | HP: {e['hp']['current']}/{e['hp']['max']}{status}")
     print("-" * 40)
 
 def attack(attacker, defender):
@@ -20,7 +21,7 @@ def attack(attacker, defender):
         print(f"  КРИТ! {attacker['name']} наносит {damage} урона!")
     else:
         print(f"  {attacker['name']} наносит {damage} урона.")
-    defender['hp'] = max(0, defender['hp'] - damage)
+    defender['hp']['apply_damage'](damage)
 
 def use_ability(player, active_enemies):
     choice = input_output.choose_ability(player['abilities'])
@@ -35,18 +36,18 @@ def use_ability(player, active_enemies):
     player['mana'] -= ab['cost']
 
     if ab['type'] == "burn":
-        target['hp'] = max(0, target['hp'] - ab['damage'])
+        target['hp']['apply_damage'](ab['damage'])
         target['burn_damage'] = ab['dot']
         target['burn_turns'] = ab['dot_turns']
         print(f"  {ab['name']}! {target['name']} получает {ab['damage']} урона и загорается!")
 
     elif ab['type'] == "stun":
-        target['hp'] = max(0, target['hp'] - ab['damage'])
+        target['hp']['apply_damage'](ab['damage'])
         target['stunned'] = True
         print(f"  {ab['name']}! {target['name']} получает {ab['damage']} урона и оглушён!")
 
     elif ab['type'] == "double":
-        target['hp'] = max(0, target['hp'] - ab['damage'] * 2)
+        target['hp']['apply_damage'](ab['damage']*2)
         print(f"  {ab['name']}! {target['name']} получает {ab['damage'] * 2} урона!")
 
     elif ab['type'] == "buff":
@@ -55,8 +56,8 @@ def use_ability(player, active_enemies):
         print(f"  {ab['name']}! Ваша атака усилена на этот бой!")
 
     elif ab['type'] == "heal":
-        player['hp'] = min(player['maxhp'], player['hp'] + ab['heal'])
-        print(f"  {ab['name']}! Вы восстановили {ab['heal']} HP. HP: {player['hp']}/{player['maxhp']}")
+        player['hp']["apply_heal"](ab['heal'])
+        print(f"  {ab['name']}! Вы восстановили {ab['heal']} HP. HP: {player['hp']}/{player['hp']['max']}")
 
     return True
 
@@ -65,19 +66,20 @@ def use_potion(player):
         print("  Зелий нет!")
         return False
     heal = player['potions'].pop(0)
-    player['hp'] = min(player['maxhp'], player['hp'] + heal)
-    print(f"  Вы выпили зелье и восстановили {heal} HP. HP: {player['hp']}/{player['maxhp']}")
+    player['hp']["apply_heal"](heal)
+    print(f"  Вы выпили зелье и восстановили {heal} HP. HP: {player['hp']}/{player['hp']['max']}")
     return True
 
 def process_burn(active_enemies):
     for e in active_enemies:
         if e['burn_turns'] > 0:
-            e['hp'] = max(0, e['hp'] - e['burn_damage'])
+            e['hp']['apply_damage'](e['burn_damage'])
             e['burn_turns'] -= 1
-            print(f"  {e['name']} горит! -{e['burn_damage']} HP. Осталось ходов: {e['burn_turns']}")
+            input_output.burned_enemy(e['name'], e['burn_damage'], e['burn_turns'])
 
 def fight(player, enemy, extra_enemy=None):
-    active_enemies = [enemy] + ([extra_enemy] if extra_enemy else [])
+    active_enemies = game_data.active_enemies
+    active_enemies.extend([enemy] + ([extra_enemy] if extra_enemy else []))
 
     print(f"\n{'=' * 40}")
     if extra_enemy:
@@ -86,10 +88,9 @@ def fight(player, enemy, extra_enemy=None):
         print(f"  Встреча с врагом: {enemy['name']}!")
     print(f"{'=' * 40}")
 
-    while player['hp'] > 0 and active_enemies:
+    while player['hp']['current'] > 0 and active_enemies:
 
         process_burn(active_enemies)
-        active_enemies = [e for e in active_enemies if e['hp'] > 0]
         if not active_enemies:
             break
 
@@ -97,16 +98,13 @@ def fight(player, enemy, extra_enemy=None):
         player['ap'] = player['max_ap']
         player['mana'] = min(player['maxmana'], player['mana'] + 10)
 
-        while player['ap'] > 0 and player['hp'] > 0 and active_enemies:
+        while player['ap'] > 0 and player['hp']['current'] > 0 and active_enemies:
             show_stats(player, active_enemies)
             choice = input_output.choose_action()
 
             if choice == "1":
                 t = input_output.choose_target(active_enemies)
                 attack(player, active_enemies[t])
-                if active_enemies[t]['hp'] <= 0:
-                    input_output.enemy_defeated(active_enemies[t]['name'])
-                    active_enemies.pop(t)
                 player['ap'] -= 1
 
             elif choice == "2":
@@ -119,14 +117,10 @@ def fight(player, enemy, extra_enemy=None):
                 player['max_atk'] *= 2
                 attack(player, active_enemies[t])
                 player['min_atk'], player['max_atk'] = old_min, old_max
-                if active_enemies[t]['hp'] <= 0:
-                    input_output.enemy_defeated(active_enemies[t]['name'])
-                    active_enemies.pop(t)
                 player['ap'] -= 2
 
             elif choice == "3":
                 result = use_ability(player, active_enemies)
-                active_enemies = [e for e in active_enemies if e['hp'] > 0]
                 if result:
                     player['ap'] -= 1
 
@@ -151,13 +145,13 @@ def fight(player, enemy, extra_enemy=None):
                 continue
 
             e['ap'] = e['max_ap']
-            while e['ap'] > 0 and player['hp'] > 0 and e['hp'] > 0:
+            while e['ap'] > 0 and player['hp']['current'] > 0 and e['hp']['current'] > 0:
                 actions = ["weak"]
                 
                 if e['ap'] >= 2:
                     actions.append("strong")
                 
-                if e['potions'] and e['hp'] <= e['maxhp'] * 0.7:
+                if e['potions'] and e['hp']['current'] <= e['hp']['max'] * 0.7:
                     actions.append("potion")
                 
                 choice = random.choice(actions)
@@ -178,8 +172,8 @@ def fight(player, enemy, extra_enemy=None):
                     
                 elif choice == "potion":
                     heal = e['potions'].pop(0)
-                    e['hp'] = min(e['maxhp'], e['hp'] + heal)
-                    input_output.enemy_heals(e['name'],heal,e['hp'],e['maxhp'])
+                    e['hp']["apply_heal"](heal)
+                    input_output.enemy_heals(e['name'],heal,e['hp'],e['hp']['max'])
                     e['ap'] -= 1
 
     if not active_enemies:

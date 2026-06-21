@@ -1,4 +1,5 @@
 from copy import deepcopy
+from hp import withHP
 
 creature_template = {
     "name": "",
@@ -17,4 +18,5 @@ def create_creature(creature_data: dict):
     creature = deepcopy(creature_template)
     for property in creature_data:
         creature[property] = creature_data[property]
+    creature = withHP(creature, creature["maxhp"])
     return creature
