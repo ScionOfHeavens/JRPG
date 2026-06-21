@@ -1,3 +1,4 @@
+from copy import deepcopy
 characters = [
     {
         "name": "",
@@ -24,8 +25,7 @@ characters = [
         "score": 0, "ap": 3, "max_ap": 3,
         "abilities": [
             {"name": "Фаербол",         "cost": 25, "type": "burn",  "damage": 35, "dot": 10, "dot_turns": 3},
-            {"name": "Ледяной осколок", "cost": 20, "type": "stun",  "damage": 15},
-            {}
+            {"name": "Ледяной осколок", "cost": 20, "type": "stun",  "damage": 15}
         ]
     },
     {
@@ -73,10 +73,7 @@ def get_enemies():
         for e in enemies_pool
     ]
 
-def create_player(name, index):
-    char = characters[index]
-    return {
-        **char,
-        "name": name,
-        "potions": list(char["potions"])
-    }
+def get_player_character_data(name, index):
+    char = deepcopy(characters[index])
+    char["name"] = name
+    return char
