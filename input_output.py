@@ -9,11 +9,12 @@ def show_characters(characters):
 
         print(f"{i+1} - {classname} | HP: {maxhp} | Мана: {maxmana} | Атака: {atk} | Зелья: {potions} | ОД: {max_ap}")
 
-
-def choose_class(characters):
+def greeting():
     print("=" * 40)
     print("     ДОБРО ПОЖАЛОВАТЬ В RPG!")
     print("=" * 40)
+
+def choose_class(characters):
     print("\nВыберите класс:")
     show_characters(characters)
 
