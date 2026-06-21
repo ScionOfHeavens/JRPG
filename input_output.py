@@ -43,8 +43,40 @@ def show_player_info(player):
     for ab in player['abilities']:
         print(f"  - {ab['name']} (мана: {ab['cost']})")
 
+def start_player_turn(player_ap):
+    print(f"\n--- Ваш ход! ({player_ap} ОД) ---")
 
-def choose_action(player_ap):
+def show_warrning_not_enougth_mana():
+    print("  Недостаточно ОД!")
+
+def wrong_choice():
+    print("  Неверный выбор!")
+
+def start_enemies_turn():
+    print(f"\n--- Ход врагов ---")
+
+def show_enemy_stun_status(name):
+    print(f"  {name} оглушён и пропускает ход!")
+
+def enemy_make_strong_attack(name):
+    print(f"  {name} наносит СИЛЬНЫЙ УДАР!")
+
+def enemy_make_weak_attack(name):
+    print(f"  {name} наносит удар")
+
+def enemy_heals(name, heal, hp, maxhp):
+    print(f"  {name} выпивает зелье и лечит {heal} HP! (HP: {hp}/{maxhp})")
+
+def potion_found():
+    print("  Вы нашли зелье!")
+
+def enemy_defeated(name):
+    print(f"  {name} побеждён!")
+
+def fight_victory_call(reward):
+    print(f"\n  Победа! +{reward} очков!")
+
+def choose_action():
     print("1 - Атаковать        (1 ОД)")
     print("2 - Сильный удар     (2 ОД)")
     print("3 - Способность      (1 ОД)")

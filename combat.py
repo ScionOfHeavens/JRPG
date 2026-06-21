@@ -1,5 +1,5 @@
 import random
-from input_output import choose_action, choose_target, choose_ability
+import input_output
 
 def show_stats(player, active_enemies):
     print(f"\n{player['name']} [{player['class']}] | HP: {player['hp']}/{player['maxhp']} | Мана: {player['mana']}/{player['maxmana']} | Зелья: {len(player['potions'])} | ОД: {player['ap']}/{player['max_ap']}")
@@ -23,14 +23,14 @@ def attack(attacker, defender):
     defender['hp'] = max(0, defender['hp'] - damage)
 
 def use_ability(player, active_enemies):
-    choice = choose_ability(player['abilities'])
+    choice = input_output.choose_ability(player['abilities'])
     ab = player['abilities'][choice]
 
     if player['mana'] < ab['cost']:
         print("  Недостаточно маны!")
         return False
 
-    t = choose_target(active_enemies)
+    t = input_output.choose_target(active_enemies)
     target = active_enemies[t]
     player['mana'] -= ab['cost']
 
@@ -93,34 +93,34 @@ def fight(player, enemy, extra_enemy=None):
         if not active_enemies:
             break
 
+        input_output.start_player_turn(player['ap'])
         player['ap'] = player['max_ap']
         player['mana'] = min(player['maxmana'], player['mana'] + 10)
-        print(f"\n--- Ваш ход! ({player['ap']} ОД) ---")
 
         while player['ap'] > 0 and player['hp'] > 0 and active_enemies:
             show_stats(player, active_enemies)
-            choice = choose_action(player['ap'])
+            choice = input_output.choose_action()
 
             if choice == "1":
-                t = choose_target(active_enemies)
+                t = input_output.choose_target(active_enemies)
                 attack(player, active_enemies[t])
                 if active_enemies[t]['hp'] <= 0:
-                    print(f"  {active_enemies[t]['name']} побеждён!")
+                    input_output.enemy_defeated(active_enemies[t]['name'])
                     active_enemies.pop(t)
                 player['ap'] -= 1
 
             elif choice == "2":
                 if player['ap'] < 2:
-                    print("  Недостаточно ОД!")
+                    input_output.show_warrning_not_enougth_mana()
                     continue
-                t = choose_target(active_enemies)
+                t = input_output.choose_target(active_enemies)
                 old_min, old_max = player['min_atk'], player['max_atk']
                 player['min_atk'] *= 2
                 player['max_atk'] *= 2
                 attack(player, active_enemies[t])
                 player['min_atk'], player['max_atk'] = old_min, old_max
                 if active_enemies[t]['hp'] <= 0:
-                    print(f"  {active_enemies[t]['name']} побеждён!")
+                    input_output.enemy_defeated(active_enemies[t]['name'])
                     active_enemies.pop(t)
                 player['ap'] -= 2
 
@@ -138,15 +138,15 @@ def fight(player, enemy, extra_enemy=None):
                 player['ap'] = 0
 
             else:
-                print("  Неверный выбор!")
-
+                input_output.wrong_choice()
+                
         if not active_enemies:
             break
-
-        print(f"\n--- Ход врагов ---")
+        
+        input_output.start_enemies_turn()
         for e in active_enemies:
             if e['stunned']:
-                print(f"  {e['name']} оглушён и пропускает ход!")
+                input_output.show_enemy_stun_status(e['name'])
                 e['stunned'] = False
                 continue
 
@@ -163,12 +163,12 @@ def fight(player, enemy, extra_enemy=None):
                 choice = random.choice(actions)
                 
                 if choice == "weak":
-                    print(f"  {e['name']} делает обычную атаку!")
+                    input_output.enemy_make_weak_attack(e['name'])
                     attack(e, player)
                     e['ap'] -= 1
                     
                 elif choice == "strong":
-                    print(f"  {e['name']} наносит СИЛЬНЫЙ УДАР!")
+                    input_output.enemy_make_strong_attack(e['name'])
                     old_min, old_max = e['min_atk'], e['max_atk']
                     e['min_atk'] = int(e['min_atk'] * 1.5)
                     e['max_atk'] = int(e['max_atk'] * 1.5)
@@ -179,7 +179,7 @@ def fight(player, enemy, extra_enemy=None):
                 elif choice == "potion":
                     heal = e['potions'].pop(0)
                     e['hp'] = min(e['maxhp'], e['hp'] + heal)
-                    print(f"  {e['name']} выпивает зелье и лечит {heal} HP! (HP: {e['hp']}/{e['maxhp']})")
+                    input_output.enemy_heals(e['name'],heal,e['hp'],e['maxhp'])
                     e['ap'] -= 1
 
     if not active_enemies:
@@ -187,9 +187,9 @@ def fight(player, enemy, extra_enemy=None):
         if extra_enemy:
             reward = int(reward * 1.5)
         player['score'] += reward
-        print(f"\n  Победа! +{reward} очков!")
+        input_output.fight_victory_call(reward)
         if random.random() < 0.5:
             player['potions'].append(random.randint(20, 40))
-            print("  Вы нашли зелье!")
+            input_output.potion_found()
         return True
     return False
