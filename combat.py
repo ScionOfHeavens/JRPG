@@ -3,7 +3,7 @@ import input_output
 import game_data
 
 def show_stats(player, active_enemies):
-    print(f"\n{player['name']} [{player['class']}] | HP: {player['hp']['current']}/{player['hp']['max']} | Мана: {player['mana']}/{player['maxmana']} | Зелья: {len(player['potions'])} | ОД: {player['ap']}/{player['max_ap']}")
+    print(f"\n{player['name']} [{player['class']}] | HP: {player['hp']['current']}/{player['hp']['max']} | Мана: {player['mp']['current']}/{player['mp']['max']} | Зелья: {len(player['potions'])} | ОД: {player['ap']}/{player['max_ap']}")
     for i, e in enumerate(active_enemies):
         status = ""
         if e["stunned"]:
@@ -27,13 +27,13 @@ def use_ability(player, active_enemies):
     choice = input_output.choose_ability(player['abilities'])
     ab = player['abilities'][choice]
 
-    if player['mana'] < ab['cost']:
+    if player['mp']['current'] < ab['cost']:
         print("  Недостаточно маны!")
         return False
 
     t = input_output.choose_target(active_enemies)
     target = active_enemies[t]
-    player['mana'] -= ab['cost']
+    player['mp']['spend_mana'](ab['cost'])
 
     if ab['type'] == "burn":
         target['hp']['apply_damage'](ab['damage'])
@@ -96,7 +96,8 @@ def fight(player, enemy, extra_enemy=None):
 
         input_output.start_player_turn(player['ap'])
         player['ap'] = player['max_ap']
-        player['mana'] = min(player['maxmana'], player['mana'] + 10)
+        turn_restored_mana = 10
+        player['mp']['restore_mana'](turn_restored_mana)
 
         while player['ap'] > 0 and player['hp']['current'] > 0 and active_enemies:
             show_stats(player, active_enemies)

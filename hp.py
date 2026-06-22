@@ -16,6 +16,7 @@ def withHP(entity, max):
     def apply_damage(damage):
         hp_entity['current'] -= damage
         if hp_entity['current'] < 0:
+            hp_entity['current'] = 0
             die()
             
     def apply_heal(heal):
