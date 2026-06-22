@@ -8,6 +8,9 @@ def withHP(entity, max):
         max = max
     )
 
+    def is_alive():
+        return hp_entity['current'] > 0 
+
     def die():
         if not entity.get('is_player', False):
             active_enemies.remove(entity)
@@ -28,7 +31,8 @@ def withHP(entity, max):
         {
             "apply_damage":apply_damage,
             "die": die,
-            "apply_heal": apply_heal
+            "apply_heal": apply_heal,
+            "is_alive": is_alive
         }   
     )
 

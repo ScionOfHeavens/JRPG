@@ -2,17 +2,6 @@ import random
 import input_output
 import game_data
 
-def show_stats(player, active_enemies):
-    print(f"\n{player['name']} [{player['class']}] | HP: {player['hp']['current']}/{player['hp']['max']} | Мана: {player['mp']['current']}/{player['mp']['max']} | Зелья: {len(player['potions'])} | ОД: {player['ap']}/{player['max_ap']}")
-    for i, e in enumerate(active_enemies):
-        status = ""
-        if e["stunned"]:
-            status += " [СТАНОК]"
-        if e["burn_turns"] > 0:
-            status += f" [ГОРИТ {e['burn_turns']} ход.]"
-        print(f"  {i+1}. {e['name']} | HP: {e['hp']['current']}/{e['hp']['max']}{status}")
-    print("-" * 40)
-
 def attack(attacker, defender):
     damage = random.randint(attacker['min_atk'], attacker['max_atk'])
     crit = random.random() < 0.2
@@ -94,22 +83,24 @@ def fight(player, enemy, extra_enemy=None):
         if not active_enemies:
             break
 
-        input_output.start_player_turn(player['ap'])
-        player['ap'] = player['max_ap']
+        input_output.start_player_turn(player['ap']['current'])
+        player['ap']['restore_full']()
         turn_restored_mana = 10
         player['mp']['restore_mana'](turn_restored_mana)
 
-        while player['ap'] > 0 and player['hp']['current'] > 0 and active_enemies:
-            show_stats(player, active_enemies)
+        while not player['ap']['is_empty']() and player['hp']['is_alive']() and active_enemies:
+            input_output.show_stats(player, active_enemies)
             choice = input_output.choose_action()
 
             if choice == "1":
                 t = input_output.choose_target(active_enemies)
                 attack(player, active_enemies[t])
-                player['ap'] -= 1
+                cost = 1
+                player['ap']['try_spend_ap'](cost)
 
             elif choice == "2":
-                if player['ap'] < 2:
+                cost = 2
+                if not player['ap']['try_spend_ap'](cost):
                     input_output.show_warrning_not_enougth_mana()
                     continue
                 t = input_output.choose_target(active_enemies)
@@ -118,19 +109,20 @@ def fight(player, enemy, extra_enemy=None):
                 player['max_atk'] *= 2
                 attack(player, active_enemies[t])
                 player['min_atk'], player['max_atk'] = old_min, old_max
-                player['ap'] -= 2
 
             elif choice == "3":
                 result = use_ability(player, active_enemies)
                 if result:
-                    player['ap'] -= 1
+                    cost = 1
+                    player['ap']['spend'](cost)
 
             elif choice == "4":
                 if use_potion(player):
-                    player['ap'] -= 1
+                    cost = 1
+                    player['ap']['spend'](cost)
 
             elif choice == "5":
-                player['ap'] = 0
+                player['ap']['empty']()
 
             else:
                 input_output.wrong_choice()
@@ -145,11 +137,12 @@ def fight(player, enemy, extra_enemy=None):
                 e['stunned'] = False
                 continue
 
-            e['ap'] = e['max_ap']
-            while e['ap'] > 0 and player['hp']['current'] > 0 and e['hp']['current'] > 0:
+            e['ap']['restore_full']()
+            while not e['ap']['is_empty']() and player['hp']['is_alive']() and e['hp']['is_alive']():
                 actions = ["weak"]
                 
-                if e['ap'] >= 2:
+                cost = 2
+                if e['ap']['current'] >= cost:
                     actions.append("strong")
                 
                 if e['potions'] and e['hp']['current'] <= e['hp']['max'] * 0.7:
@@ -158,9 +151,10 @@ def fight(player, enemy, extra_enemy=None):
                 choice = random.choice(actions)
                 
                 if choice == "weak":
+                    cost = 1
                     input_output.enemy_make_weak_attack(e['name'])
                     attack(e, player)
-                    e['ap'] -= 1
+                    e['ap']['try_spend_ap'](cost)
                     
                 elif choice == "strong":
                     input_output.enemy_make_strong_attack(e['name'])
@@ -169,13 +163,13 @@ def fight(player, enemy, extra_enemy=None):
                     e['max_atk'] = int(e['max_atk'] * 1.5)
                     attack(e, player)
                     e['min_atk'], e['max_atk'] = old_min, old_max
-                    e['ap'] -= 2
                     
                 elif choice == "potion":
+                    cost = 1
                     heal = e['potions'].pop(0)
                     e['hp']["apply_heal"](heal)
                     input_output.enemy_heals(e['name'],heal,e['hp'],e['hp']['max'])
-                    e['ap'] -= 1
+                    e['ap']['try_spend_ap'](cost)
 
     if not active_enemies:
         reward = random.randint(20, 50)

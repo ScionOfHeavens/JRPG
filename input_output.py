@@ -1,3 +1,14 @@
+def show_stats(player, active_enemies):
+    print(f"\n{player['name']} [{player['class']}] | HP: {player['hp']['current']}/{player['hp']['max']} | Мана: {player['mp']['current']}/{player['mp']['max']} | Зелья: {len(player['potions'])} | ОД: {player['ap']['current']}/{player['ap']['max']}")
+    for i, e in enumerate(active_enemies):
+        status = ""
+        if e["stunned"]:
+            status += " [СТАНОК]"
+        if e["burn_turns"] > 0:
+            status += f" [ГОРИТ {e['burn_turns']} ход.]"
+        print(f"  {i+1}. {e['name']} | HP: {e['hp']['current']}/{e['hp']['max']}{status}")
+    print("-" * 40)
+
 def show_characters(characters):
     for i, character in enumerate(characters):
         classname = character['class']
@@ -91,7 +102,7 @@ def choose_target(active_enemies):
     if len(active_enemies) == 1:
         return 0
     for i, e in enumerate(active_enemies):
-        print(f"  {i+1}. {e['name']} (HP: {e['hp']}/{e['maxhp']})")
+        print(f"  {i+1}. {e['name']} (HP: {e['hp']['current']}/{e['hp']['max']})")
     while True:
         try:
             t = int(input(f"Выберите цель (1-{len(active_enemies)}): ")) - 1
