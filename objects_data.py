@@ -1,20 +1,9 @@
 from copy import deepcopy
+
+from warrior import warrior
+
 characters = [
-    {
-        "name": "",
-        "class": "Воин",
-        "maxhp": 150,
-        "maxmp": 40,
-        "min_atk": 20, "max_atk": 35,
-        "potions": [30, 30],
-        "score": 0, "maxap": 3,
-        "passive": {"type": "lifesteal", "value": 0.2},
-        "buff_atk": 0,
-        "abilities": [
-            {"name": "Щит-удар", "cost": 10, "type": "stun", "damage": 25},
-            {"name": "Ярость",   "cost": 20, "type": "buff",  "damage": 0},
-        ]
-    },
+    warrior,
     {
         "name": "",
         "class": "Маг",
@@ -23,7 +12,7 @@ characters = [
         "min_atk": 10, "max_atk": 20,
         "potions": [30],
         "score": 0, "maxap": 3,
-        "abilities": [
+        "active_abilities": [
             {"name": "Фаербол",         "cost": 25, "type": "burn",  "damage": 35, "dot": 10, "dot_turns": 3},
             {"name": "Ледяной осколок", "cost": 20, "type": "stun",  "damage": 15}
         ]
@@ -36,7 +25,7 @@ characters = [
         "min_atk": 15, "max_atk": 30,
         "potions": [30, 30],
         "score": 0,"maxap": 4,
-        "abilities": [
+        "active_abilities": [
             {"name": "Двойной выстрел",    "cost": 15, "type": "double", "damage": 20},
             {"name": "Отравленная стрела", "cost": 20, "type": "burn",   "damage": 10, "dot": 8, "dot_turns": 4},
         ]
@@ -49,7 +38,7 @@ characters = [
         "min_atk": 15, "max_atk": 25,
         "potions": [40, 40, 40],
         "score": 0, "maxap": 3,
-        "abilities": [
+        "active_abilities": [
             {"name": "Святой удар", "cost": 20, "type": "stun", "damage": 30},
             {"name": "Исцеление",   "cost": 30, "type": "heal", "damage": 0, "heal": 50},
         ]

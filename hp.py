@@ -30,7 +30,6 @@ def withHP(entity, max):
     hp_entity.update(
         {
             "apply_damage":apply_damage,
-            "die": die,
             "apply_heal": apply_heal,
             "is_alive": is_alive
         }   
