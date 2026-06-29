@@ -68,13 +68,14 @@ def fight(player, enemy, extra_enemy=None):
                 t = input_output.choose_target(active_enemies)
                 attack(player, active_enemies[t])
                 cost = 1
-                player['ap']['try_spend_ap'](cost)
+                player['ap']['spend'](cost)
 
             elif choice == "2":
                 cost = 2
-                if not player['ap']['try_spend_ap'](cost):
+                if not player['ap']['is_enough'](cost):
                     input_output.show_warrning_not_enougth_mana()
                     continue
+                player['ap']["spend"](cost)
                 t = input_output.choose_target(active_enemies)
                 old_min, old_max = player['min_atk'], player['max_atk']
                 player['min_atk'] *= 2
@@ -118,22 +119,24 @@ def fight(player, enemy, extra_enemy=None):
                     cost = 1
                     input_output.enemy_make_weak_attack(e['name'])
                     attack(e, player)
-                    e['ap']['spend_ap'](cost)
+                    e['ap']['spend'](cost)
                     
                 elif choice == "strong":
+                    cost = 2
                     input_output.enemy_make_strong_attack(e['name'])
                     old_min, old_max = e['min_atk'], e['max_atk']
                     e['min_atk'] = int(e['min_atk'] * 1.5)
                     e['max_atk'] = int(e['max_atk'] * 1.5)
                     attack(e, player)
                     e['min_atk'], e['max_atk'] = old_min, old_max
+                    e['ap']['spend'](cost)
                     
                 elif choice == "potion":
                     cost = 1
                     heal = e['potions'].pop(0)
                     e['hp']["apply_heal"](heal)
                     input_output.enemy_heals(e['name'],heal,e['hp']['current'],e['hp']['max'])
-                    e['ap']['spend_ap'](cost)
+                    e['ap']['spend'](cost)
 
     if not active_enemies:
         reward = random.randint(20, 50)

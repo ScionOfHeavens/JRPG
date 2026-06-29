@@ -15,7 +15,7 @@ paladin = {
         "score": 0, 
         "maxap": 3,
         "active_abilities": [
-            {"name": "Святой удар", "cost_ap": 1, "cost_mp": 20, "execute": cast_holy_strike},
-            {"name": "Исцеление", "cost_ap": 1, "cost_mp": 30, "execute": cast_heal}
+            {"name": "Святой удар", "target": "single_enemy", "cost_ap": 1, "cost_mp": 20, "execute": cast_holy_strike},
+            {"name": "Исцеление", "target": "self", "cost_ap": 1, "cost_mp": 30, "execute": cast_heal}
         ]
     }
