@@ -13,42 +13,9 @@ def attack(attacker, defender):
     defender['hp']['apply_damage'](damage)
 
 def use_ability(player, active_enemies):
-    choice = input_output.choose_ability(player['abilities'])
-    ab = player['abilities'][choice]
-
-    if player['mp']['current'] < ab['cost']:
-        print("  Недостаточно маны!")
-        return False
-
-    t = input_output.choose_target(active_enemies)
-    target = active_enemies[t]
-    player['mp']['spend_mana'](ab['cost'])
-
-    if ab['type'] == "burn":
-        target['hp']['apply_damage'](ab['damage'])
-        target['burn_damage'] = ab['dot']
-        target['burn_turns'] = ab['dot_turns']
-        print(f"  {ab['name']}! {target['name']} получает {ab['damage']} урона и загорается!")
-
-    elif ab['type'] == "stun":
-        target['hp']['apply_damage'](ab['damage'])
-        target['stunned'] = True
-        print(f"  {ab['name']}! {target['name']} получает {ab['damage']} урона и оглушён!")
-
-    elif ab['type'] == "double":
-        target['hp']['apply_damage'](ab['damage']*2)
-        print(f"  {ab['name']}! {target['name']} получает {ab['damage'] * 2} урона!")
-
-    elif ab['type'] == "buff":
-        player['min_atk'] = int(player['min_atk'] * 1.5)
-        player['max_atk'] = int(player['max_atk'] * 1.5)
-        print(f"  {ab['name']}! Ваша атака усилена на этот бой!")
-
-    elif ab['type'] == "heal":
-        player['hp']["apply_heal"](ab['heal'])
-        print(f"  {ab['name']}! Вы восстановили {ab['heal']} HP. HP: {player['hp']}/{player['hp']['max']}")
-
-    return True
+    choice = input_output.choose_ability(player['active_abilities'])
+    ab = player['active_abilities'][choice]
+    ab["use_ability"]()  
 
 def use_potion(player):
     if not player['potions']:
@@ -56,15 +23,26 @@ def use_potion(player):
         return False
     heal = player['potions'].pop(0)
     player['hp']["apply_heal"](heal)
-    print(f"  Вы выпили зелье и восстановили {heal} HP. HP: {player['hp']}/{player['hp']['max']}")
+    print(f"  Вы выпили зелье и восстановили {heal} HP. HP: {player['hp']['current']}/{player['hp']['max']}")
     return True
 
-def process_burn(active_enemies):
-    for e in active_enemies:
-        if e['burn_turns'] > 0:
-            e['hp']['apply_damage'](e['burn_damage'])
-            e['burn_turns'] -= 1
-            input_output.burned_enemy(e['name'], e['burn_damage'], e['burn_turns'])
+def start_statuses_turn(creature):
+    for status in creature["statuses"]:
+        status["use_ability"]()
+
+def start_player_turn(player):
+    input_output.start_player_turn(player['ap']['current'])
+    player['ap']['restore_full']()
+    turn_restored_mana = 10
+    player['mp']['restore'](turn_restored_mana)
+    start_statuses_turn(player)
+    
+
+def start_enemies_turn(active_enemies):
+    for enemy in active_enemies:
+        enemy['ap']['restore_full']()
+    for enemy in active_enemies:
+        start_statuses_turn(enemy)
 
 def fight(player, enemy, extra_enemy=None):
     active_enemies = game_data.active_enemies
@@ -77,16 +55,10 @@ def fight(player, enemy, extra_enemy=None):
         print(f"  Встреча с врагом: {enemy['name']}!")
     print(f"{'=' * 40}")
 
-    while player['hp']['current'] > 0 and active_enemies:
-
-        process_burn(active_enemies)
+    while player['hp']['is_alive']() and active_enemies:
+        start_player_turn(player)
         if not active_enemies:
             break
-
-        input_output.start_player_turn(player['ap']['current'])
-        player['ap']['restore_full']()
-        turn_restored_mana = 10
-        player['mp']['restore_mana'](turn_restored_mana)
 
         while not player['ap']['is_empty']() and player['hp']['is_alive']() and active_enemies:
             input_output.show_stats(player, active_enemies)
@@ -112,9 +84,6 @@ def fight(player, enemy, extra_enemy=None):
 
             elif choice == "3":
                 result = use_ability(player, active_enemies)
-                if result:
-                    cost = 1
-                    player['ap']['spend'](cost)
 
             elif choice == "4":
                 if use_potion(player):
@@ -130,19 +99,14 @@ def fight(player, enemy, extra_enemy=None):
         if not active_enemies:
             break
         
+        start_enemies_turn(active_enemies)
         input_output.start_enemies_turn()
         for e in active_enemies:
-            if e['stunned']:
-                input_output.show_enemy_stun_status(e['name'])
-                e['stunned'] = False
-                continue
-
-            e['ap']['restore_full']()
             while not e['ap']['is_empty']() and player['hp']['is_alive']() and e['hp']['is_alive']():
                 actions = ["weak"]
                 
                 cost = 2
-                if e['ap']['current'] >= cost:
+                if e['ap']['is_enough'](cost):
                     actions.append("strong")
                 
                 if e['potions'] and e['hp']['current'] <= e['hp']['max'] * 0.7:
@@ -154,7 +118,7 @@ def fight(player, enemy, extra_enemy=None):
                     cost = 1
                     input_output.enemy_make_weak_attack(e['name'])
                     attack(e, player)
-                    e['ap']['try_spend_ap'](cost)
+                    e['ap']['spend_ap'](cost)
                     
                 elif choice == "strong":
                     input_output.enemy_make_strong_attack(e['name'])
@@ -168,8 +132,8 @@ def fight(player, enemy, extra_enemy=None):
                     cost = 1
                     heal = e['potions'].pop(0)
                     e['hp']["apply_heal"](heal)
-                    input_output.enemy_heals(e['name'],heal,e['hp'],e['hp']['max'])
-                    e['ap']['try_spend_ap'](cost)
+                    input_output.enemy_heals(e['name'],heal,e['hp']['current'],e['hp']['max'])
+                    e['ap']['spend_ap'](cost)
 
     if not active_enemies:
         reward = random.randint(20, 50)

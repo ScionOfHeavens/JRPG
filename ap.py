@@ -11,13 +11,7 @@ def withAP(entity, max):
         return ap_entity['current'] == 0
     
     def is_enough(amount):
-        return ap_entity['current'] > amount
-
-    def try_spend_ap(amount):
-        if ap_entity['current'] - amount < 0:
-            return False
-        ap_entity['current'] -= amount
-        return True
+        return ap_entity['current'] >= amount
     
     def spend(amount):
         ap_entity['current'] -= amount
@@ -32,7 +26,6 @@ def withAP(entity, max):
 
     ap_entity.update(
         {
-            "try_spend_ap": try_spend_ap,
             "restore_full": restore_full,
             "is_enough": is_enough,
             "is_empty": is_empty,

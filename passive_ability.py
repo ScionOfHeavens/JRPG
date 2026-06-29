@@ -3,16 +3,17 @@
 from game_data import active_enemies
 from input_output import choose_target
 
-def withPassiveAbility(entity, data):
-    passive_ability = {
+def withPassiveAbility(entity, passive_ability):
+    passive_ability_template = {
         "name": "passive_ability",
         "event": "every_turn",
         "target": "no_one",
         "execute": lambda: None
     }
 
-    for config in data:
-        passive_ability[config] = data[config]
+    for config in passive_ability_template:
+        if config not in passive_ability:
+            passive_ability[config] = passive_ability_template[config]
 
     get_target = {
         "single_enemy": lambda: active_enemies[choose_target(active_enemies)],

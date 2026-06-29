@@ -7,7 +7,7 @@ def withMP(entity, max):
         max = max
     )
     def is_enough(amount):
-        return mp_entity['current'] > amount
+        return mp_entity['current'] >= amount
 
     def try_spend_mp(mana):
         if mp_entity['current'] - mana < 0:

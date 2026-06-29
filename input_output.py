@@ -1,22 +1,20 @@
 def show_stats(player, active_enemies):
     print(f"\n{player['name']} [{player['class']}] | HP: {player['hp']['current']}/{player['hp']['max']} | Мана: {player['mp']['current']}/{player['mp']['max']} | Зелья: {len(player['potions'])} | ОД: {player['ap']['current']}/{player['ap']['max']}")
     for i, e in enumerate(active_enemies):
-        status = ""
-        if e["stunned"]:
-            status += " [СТАНОК]"
-        if e["burn_turns"] > 0:
-            status += f" [ГОРИТ {e['burn_turns']} ход.]"
-        print(f"  {i+1}. {e['name']} | HP: {e['hp']['current']}/{e['hp']['max']}{status}")
+        status_str = ""
+        for status in e["statuses"]:
+            status_str = status["name"]
+        print(f"  {i+1}. {e['name']} | HP: {e['hp']['current']}/{e['hp']['max']}{status_str}")
     print("-" * 40)
 
 def show_characters(characters):
     for i, character in enumerate(characters):
         classname = character['class']
         maxhp = character['maxhp']
-        maxmana = character['maxmana']
+        maxmana = character['maxmp']
+        max_ap = character['maxap']
         atk = f"{character['min_atk']}-{character['max_atk']}"
         potions = len(character['potions'])
-        max_ap = character['max_ap']
 
         print(f"{i+1} - {classname} | HP: {maxhp} | Мана: {maxmana} | Атака: {atk} | Зелья: {potions} | ОД: {max_ap}")
 
@@ -51,8 +49,8 @@ def choose_name():
 def show_player_info(player):
     print(f"\nВы выбрали: {player['class']} - {player['name']}")
     print("Способности:")
-    for ab in player['abilities']:
-        print(f"  - {ab['name']} (мана: {ab['cost']})")
+    for ab in player['active_abilities']:
+        print(f"  - {ab['name']} (очков действия: {ab['cost_ap']}, мана: {ab['cost_mp']})")
 
 def start_player_turn(player_ap):
     print(f"\n--- Ваш ход! ({player_ap} ОД) ---")
@@ -116,7 +114,7 @@ def choose_target(active_enemies):
 def choose_ability(abilities):
     print("\nСпособности:")
     for i, ab in enumerate(abilities):
-        print(f"  {i+1}. {ab['name']} (мана: {ab['cost']})")
+        print(f"  {i+1}. {ab['name']} (мана: {ab['cost_mp']}, очков_действия мана: {ab['cost_ap']})")
     while True:
         try:
             choice = int(input("Выберите способность: ")) - 1

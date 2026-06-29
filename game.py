@@ -1,6 +1,6 @@
 import random
 
-from objects_data import get_player_character_data, characters, get_enemies
+from objects_data import get_player_character_data, characters, get_enemies_data
 from creature import create_creature
 from input_output import choose_class, choose_name, show_player_info, show_final_results
 from combat import fight
@@ -10,9 +10,9 @@ def init_game():
     choice = choose_class(characters)
     name = choose_name()
     player_character_data = get_player_character_data(name, choice)
-    game_data.player.update(create_creature(player_character_data))
+    game_data.player = create_creature(player_character_data)
     show_player_info(game_data.player)
-    game_data.enemies.extend(get_enemies())
+    game_data.enemies.extend(get_enemies_data())
 
 def game_cycle():
     global defeated

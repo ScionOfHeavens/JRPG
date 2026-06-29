@@ -9,11 +9,11 @@ creature_template = {
     "name": "",
     "class": "",
     "maxhp": 0,
-    "maxmana": 0,
+    "maxmp": 0,
     "min_atk": 0, "max_atk": 0,
     "potions": [],
     "score": 0,
-    "max_ap": 0,
+    "maxap": 0,
     "passive": None,
     "buff_atk": 0,
     "active_abilities": [],
@@ -26,8 +26,8 @@ def create_creature(creature_data: dict):
     for property in creature_data:
         creature[property] = creature_data[property]
     withHP(creature, creature["maxhp"])
-    withMP(creature, creature["maxmana"])
-    withAP(creature, creature["max_ap"])
+    withMP(creature, creature["maxmp"])
+    withAP(creature, creature["maxap"])
     withActiveAbilities(creature, creature["active_abilities"])
     withPassiveAbilities(creature, creature["passive_abilities"])
     return creature

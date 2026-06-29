@@ -1,16 +1,17 @@
 from game_data import active_enemies
 from input_output import choose_target
 
-def AddStatus(entity, data):
-    status = {
+def AddStatus(entity, status):
+    status_template = {
         "name": "status",
         "turns": 0,
         "target": "no_one",
         "execute": lambda: None
     }
 
-    for config in data:
-        status[config] = data[config]
+    for config in status_template:
+        if config not in status:
+            status[config] = status_template[config]
 
     get_target = {
         "single_enemy": lambda: active_enemies[choose_target(active_enemies)],
