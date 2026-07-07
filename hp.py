@@ -16,21 +16,22 @@ def withHP(entity, max):
             active_enemies.remove(entity)
             input_output.enemy_defeated(entity['name'])
 
-    def apply_damage(damage):
+    def spend(damage):
         hp_entity['current'] -= damage
+        input_output.got_damage(entity, damage)
         if hp_entity['current'] < 0:
             hp_entity['current'] = 0
             die()
             
-    def apply_heal(heal):
+    def restore(heal):
         hp_entity['current'] += heal
         if hp_entity['current'] > hp_entity['max']:
             hp_entity['current'] = hp_entity['max']
 
     hp_entity.update(
         {
-            "apply_damage":apply_damage,
-            "apply_heal": apply_heal,
+            "spend": spend,
+            "restore": restore,
             "is_alive": is_alive
         }   
     )

@@ -7,15 +7,18 @@ def cast_heal(target):
     target["hp"]["apply_heal"](instant_heal)
 
 paladin = {
+        "is_player": True,
         "class": "Паладин",
         "maxhp": 130,
         "maxmp": 70,
-        "min_atk": 15, "max_atk": 25,
-        "potions": [40, 40, 40],
         "score": 0, 
         "maxap": 3,
+        "common_actions": {
+            "attack_action_config": {"cost_ap": 0, "min_atk": 0, "max_atk": 0},
+            "potions_configs": {"cost_ap": 0, "potions": []}
+        },
         "active_abilities": [
-            {"name": "Святой удар", "target": "single_enemy", "cost_ap": 1, "cost_mp": 20, "execute": cast_holy_strike},
+            {"name": "Святой удар", "target": "single", "cost_ap": 1, "cost_mp": 20, "execute": cast_holy_strike},
             {"name": "Исцеление", "target": "self", "cost_ap": 1, "cost_mp": 30, "execute": cast_heal}
         ]
     }

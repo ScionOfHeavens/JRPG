@@ -1,6 +1,14 @@
-def show_stats(player, active_enemies):
-    print(f"\n{player['name']} [{player['class']}] | HP: {player['hp']['current']}/{player['hp']['max']} | Мана: {player['mp']['current']}/{player['mp']['max']} | Зелья: {len(player['potions'])} | ОД: {player['ap']['current']}/{player['ap']['max']}")
-    for i, e in enumerate(active_enemies):
+from random import randint
+from action import get_from_ability
+import game_data
+
+def got_damage(entity, dmg):
+    print(f"{entity["name"]} получил {dmg} урона")
+
+def show_stats():
+    player = game_data.player
+    print(f"\n{player['name']} [{player['class']}] | HP: {player['hp']['current']}/{player['hp']['max']} | Мана: {player['mp']['current']}/{player['mp']['max']} | Зелья: {len(get_from_ability(player, "use_potion", "potions"))} | ОД: {player['ap']['current']}/{player['ap']['max']}")
+    for i, e in enumerate(game_data.active_enemies):
         status_str = ""
         for status in e["statuses"]:
             status_str = status["name"]
@@ -13,10 +21,13 @@ def show_characters(characters):
         maxhp = character['maxhp']
         maxmana = character['maxmp']
         max_ap = character['maxap']
-        atk = f"{character['min_atk']}-{character['max_atk']}"
-        potions = len(character['potions'])
+        min_atk = character["common_actions"]["attack_action_config"]['min_atk']
+        max_atk = character["common_actions"]["attack_action_config"]['max_atk']
+        potions = character["common_actions"]["potions_configs"]['potions']
+        atk = f"{min_atk}-{max_atk}"
+        potions_amount = len(potions)
 
-        print(f"{i+1} - {classname} | HP: {maxhp} | Мана: {maxmana} | Атака: {atk} | Зелья: {potions} | ОД: {max_ap}")
+        print(f"{i+1} - {classname} | HP: {maxhp} | Мана: {maxmana} | Атака: {atk} | Зелья: {potions_amount} | ОД: {max_ap}")
 
 def greeting():
     print("=" * 40)
@@ -37,7 +48,6 @@ def choose_class(characters):
         except Exception:
             print("  Введите число!")
 
-
 def choose_name():
     while True:
         name = input("Введите имя персонажа: ").strip()
@@ -45,21 +55,40 @@ def choose_name():
             return name
         print("  Имя не может быть пустым!")
 
-
 def show_player_info(player):
     print(f"\nВы выбрали: {player['class']} - {player['name']}")
     print("Способности:")
-    for ab in player['active_abilities']:
-        print(f"  - {ab['name']} (очков действия: {ab['cost_ap']}, мана: {ab['cost_mp']})")
+    for ab in filter(lambda action: not action.get("is_common", False),player['actions']):
+        mana_cost = f", мана: {ab['cost_mp']}" if "cost_mp" in ab else ""
+        print(f"  - {ab['name']} (очков действия: {ab['cost_ap']}{mana_cost})")
 
-def start_player_turn(player_ap):
-    print(f"\n--- Ваш ход! ({player_ap} ОД) ---")
+def start_fight(enemy, extra_enemy):
+    print(f"\n{'=' * 40}")
+    if extra_enemy:
+        print(f"  ВНИМАНИЕ! Сразу два врага: {enemy['name']} и {extra_enemy['name']}!")
+    else:
+        print(f"  Встреча с врагом: {enemy['name']}!")
+    print(f"{'=' * 40}")
+
+def start_turn(entity):
+    if entity["is_player"]:
+        start_player_turn()
+    else:
+        start_enemy_turn(entity["name"])
+
+
+def start_player_turn():
+    show_stats()
+    print(f"\n--- Ваш ход! ({game_data.player["ap"]["current"]} ОД) ---")
 
 def show_warrning_not_enougth_mana():
     print("  Недостаточно ОД!")
 
 def wrong_choice():
     print("  Неверный выбор!")
+
+def start_enemy_turn(enemy_name):
+    print(f"\n--- Ход  {enemy_name}---")
 
 def start_enemies_turn():
     print(f"\n--- Ход врагов ---")
@@ -88,13 +117,22 @@ def fight_victory_call(reward):
 def burned_enemy(name, damage, turns):
     print(f"  {name} горит! -{damage} HP. Осталось ходов: {turns}")
 
-def choose_action():
-    print("1 - Атаковать        (1 ОД)")
-    print("2 - Сильный удар     (2 ОД)")
-    print("3 - Способность      (1 ОД)")
-    print("4 - Использовать зелье (1 ОД)")
-    print("5 - Пропустить ход")
-    return input("Ваш выбор: ")
+def choose_action(is_player, enabled_actions):
+    if is_player:
+        return player_choose_action(enabled_actions)
+    else:
+        return randint(0, len(enabled_actions) - 1)
+
+def player_choose_action(enabled_actions):
+    while True:
+        for i, action in enumerate(enabled_actions):
+            mana_cost = f", {action["cost_mp"]}  MP" if "cost_mp" in action else ""
+            print(f"{i}. {action["name"]} ({action["cost_ap"]} ОД{mana_cost})")
+        choice = int(input("Ваш выбор: "))
+        if choice in range(len(enabled_actions)):
+            return choice
+        wrong_choice()
+
     
 def choose_target(active_enemies):
     if len(active_enemies) == 1:
@@ -109,21 +147,6 @@ def choose_target(active_enemies):
             print(f"  Введите число от 1 до {len(active_enemies)}!")
         except ValueError:
             print("  Введите число!")
-
-
-def choose_ability(abilities):
-    print("\nСпособности:")
-    for i, ab in enumerate(abilities):
-        print(f"  {i+1}. {ab['name']} (мана: {ab['cost_mp']}, очков_действия мана: {ab['cost_ap']})")
-    while True:
-        try:
-            choice = int(input("Выберите способность: ")) - 1
-            if 0 <= choice < len(abilities):
-                return choice
-            print(f"  Введите число от 1 до {len(abilities)}!")
-        except ValueError:
-            print("  Введите число!")
-
 
 def show_final_results(name, player_hp, defeated, score):
     print(f"\n{'=' * 40}")

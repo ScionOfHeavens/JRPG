@@ -11,16 +11,18 @@ def cast_ice_pick(target):
     add_stun_status(target)
 
 wizard = {
+        "is_player": True,
         "class": "Маг",
         "maxhp": 80,
         "maxmp": 100,
-        "min_atk": 10, 
-        "max_atk": 20,
-        "potions": [30],
-        "score": 0, 
         "maxap": 3,
+        "common_actions": {
+            "attack_action_config": {"cost_ap": 0, "min_atk": 0, "max_atk": 0},
+            "potions_configs": {"cost_ap": 0, "potions": []}
+        },
+        "score": 0, 
         "active_abilities": [
-            {"name": "Фаербол", "target": "single_enemy", "cost_ap": 1, "cost_mp": 25, "execute": cast_fireball},
-            {"name": "Ледяной осколок", "target": "single_enemy", "cost_ap": 1, "cost_mp": 20, "execute": cast_ice_pick}
+            {"name": "Фаербол", "target": "single", "cost_ap": 1, "cost_mp": 25, "execute": cast_fireball},
+            {"name": "Ледяной осколок", "target": "single", "cost_ap": 1, "cost_mp": 20, "execute": cast_ice_pick}
         ]
     }
